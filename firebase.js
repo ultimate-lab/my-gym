@@ -60,7 +60,7 @@ export function cloudSave(data = getLocalData()) {
   }, 900);
 }
 
-export function initCloudAccount({ getData, applyData }) {
+export function initCloudAccount({ getData, applyData, resetLocalData }) {
   getLocalData = getData;
   applyRemoteData = applyData;
   statusNode = document.querySelector("#gymid-status");
@@ -95,8 +95,14 @@ export function initCloudAccount({ getData, applyData }) {
   });
 
   logout?.addEventListener("click", async () => {
-    try { await signOut(auth); status("Sesión cerrada."); }
-    catch (error) { status(authMessage(error), true); }
+    const shouldReset = confirm("¿Quieres restablecer este dispositivo antes de cerrar sesión?\n\nAceptar: borrar las rutinas, ejercicios, historial y ajustes locales de este dispositivo. La copia de Cloud Save NO se eliminará.\n\nCancelar: conservar los datos locales (podrán seguir visibles en este dispositivo).");
+    try {
+      clearTimeout(saveTimer);
+      saveTimer = null;
+      if (shouldReset && typeof resetLocalData === "function") resetLocalData();
+      await signOut(auth);
+      status(shouldReset ? "Sesión cerrada. Este dispositivo está restablecido." : "Sesión cerrada. Los datos locales se han conservado.");
+    } catch (error) { status(authMessage(error), true); }
   });
 
   reset?.addEventListener("click", async () => {
