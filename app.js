@@ -81,5 +81,13 @@ initCloudAccount({
     localStorage.setItem(KEY, JSON.stringify(data));
     applySettings();
     render();
+  },
+  resetLocalData: () => {
+    data = fresh();
+    localStorage.removeItem(KEY);
+    OLD.forEach(key => localStorage.removeItem(key));
+    localStorage.setItem(KEY, JSON.stringify(data));
+    applySettings();
+    render();
   }
 });
