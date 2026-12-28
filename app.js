@@ -60,7 +60,13 @@ function checkReminder(){let t=data.settings.reminder;if(window.MyGymNative||!t|
 $("#export").onclick=()=>{
   try{
     const backup={...data,appVersion:"2.3",exportedAt:new Date().toISOString()};
-    const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
+    const json=JSON.stringify(backup,null,2);
+    if(window.MyGymNative&&typeof window.MyGymNative.saveBackup==="function"){
+      window.MyGymNative.saveBackup("my-gym-backup.json",json);
+      toast("Selecciona dónde guardar tu copia JSON.");
+      return;
+    }
+    const blob=new Blob([json],{type:"application/json"});
     const url=URL.createObjectURL(blob);
     const link=document.createElement("a");
     link.href=url;
@@ -73,7 +79,7 @@ $("#export").onclick=()=>{
     toast("Copia preparada: revisa las descargas del dispositivo.");
   }catch(error){
     console.error("My GYM export:",error);
-    toast("No se pudo exportar. Revisa los permisos del navegador.");
+    toast("No se pudo exportar la copia.");
   }
 };
 $("#import").onclick=()=>{
