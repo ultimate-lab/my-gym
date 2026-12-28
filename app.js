@@ -1,5 +1,5 @@
 import { initCloudAccount, cloudSave } from "./firebase.js";
-const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+import { initCloudAccount, cloudSave } from "./firebase.js";\nconst $=s=>document.querySelector(s), $=s=>[...document.querySelectorAll(s)];
 const KEY="mygym_21_complete_v1",OLD=["mygym_pre21","mygym_21"];
 const LIB=[["Flexiones","Pecho","Peso corporal"],["Press de banca","Pecho","Barra/máquina"],["Remo","Espalda","Mancuerna/máquina"],["Jalón al pecho","Espalda","Polea"],["Sentadilla","Piernas","Peso corporal/barra"],["Zancadas","Piernas","Peso corporal"],["Curl de bíceps","Brazos","Mancuernas"],["Extensión de tríceps","Brazos","Polea"],["Press militar","Hombros","Mancuernas"],["Elevaciones laterales","Hombros","Mancuernas"],["Plancha","Core","Peso corporal"],["Crunch","Core","Peso corporal"],["Bicicleta estática","Cardio","Máquina"],["Cinta","Cardio","Máquina"]];
 const uid=()=>crypto.randomUUID();
@@ -62,7 +62,7 @@ $("#import").onclick=()=>$("#file").click();$("#file").onchange=async e=>{let f=
 function applySettings(){let s=data.settings;document.body.dataset.theme=s.theme;document.body.dataset.accent=s.accent;$("#username").value=s.name||"";$("#units").value=s.units;$("#theme").value=s.theme;$("#accent").value=s.accent;$("#reminder-time").value=s.reminder||""}
 function saveSettings(){data.settings={...data.settings,name:$("#username").value.trim(),units:$("#units").value,theme:$("#theme").value,accent:$("#accent").value,reminder:$("#reminder-time").value};applySettings();if(!save())return;syncNativeReminder();render();toast("Ajustes guardados")}
 ["username","units","theme","accent","reminder-time"].forEach(id=>$("#"+id).onchange=saveSettings);
-applySettings();render();syncNativeReminder();reminderCheck=setInterval(checkReminder,15000);
+applySettings();render();syncNativeReminder();reminderCheck=setInterval(checkReminder,15000);\ninitCloudAccount({getData:()=>data,applyData:remote=>{data={...fresh(),...remote,settings:{...fresh().settings,...remote.settings}};localStorage.setItem(KEY,JSON.stringify(data));applySettings();render();}});
 if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js",{updateViaCache:"none"}).then(r=>r.update()).catch(console.warn));
 // GymID + Firestore Cloud Save. La app continúa funcionando offline con localStorage.
 initCloudAccount({
