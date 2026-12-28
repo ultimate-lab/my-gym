@@ -57,8 +57,61 @@ if(!("Notification"in window)){status.textContent="Este navegador no admite noti
 try{let p=Notification.permission;if(p!=="granted")p=await Notification.requestPermission();if(p!=="granted"){status.textContent="Permiso bloqueado. Revisa los permisos del sitio.";return toast("Permiso no concedido")}const ok=await sendLocalNotification("My GYM","¡Notificaciones activadas!");status.textContent=ok?"Prueba enviada. En web, los recordatorios requieren que la página siga abierta.":"No se pudo mostrar la notificación.";toast(ok?"Notificación enviada":"No se pudo enviar")}catch(e){status.textContent="Error al activar las notificaciones.";toast("Error de notificaciones")}}
 $("#notify").onclick=activateNotifications;
 function checkReminder(){let t=data.settings.reminder;if(window.MyGymNative||!t||!("Notification"in window)||Notification.permission!=="granted")return;let now=new Date(),hh=String(now.getHours()).padStart(2,"0"),mm=String(now.getMinutes()).padStart(2,"0"),key=now.toLocaleDateString("sv-SE")+" "+t;if(hh+":"+mm===t&&lastReminder!==key){lastReminder=key;sendLocalNotification("My GYM","¡Toca tu recordatorio de entrenamiento!")}}
-$("#export").onclick=()=>{let blob=new Blob([JSON.stringify({...data,appVersion:"2.2",exportedAt:new Date().toISOString()},null,2)],{type:"application/json"}),u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download="my-gym-backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1200)};
-$("#import").onclick=()=>$("#file").click();$("#file").onchange=async e=>{let f=e.target.files?.[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!Array.isArray(x.routines)||!Array.isArray(x.history))throw Error();if(!confirm("La importación sustituirá los datos actuales. ¿Continuar?"))return;data={...fresh(),...x,routines:x.routines.map(r=>({...r,exercises:(r.exercises||[]).map(normalizeExercise)})),settings:{...fresh().settings,...x.settings}};save();applySettings();render();toast("Copia restaurada")}catch{toast("Archivo JSON no válido")}finally{e.target.value=""}};
+$("#export").onclick=()=>{
+  try{
+    const backup={...data,appVersion:"2.3",exportedAt:new Date().toISOString()};
+    const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
+    const url=URL.createObjectURL(blob);
+    const link=document.createElement("a");
+    link.href=url;
+    link.download="my-gym-backup.json";
+    link.style.display="none";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),10000);
+    toast("Copia preparada: revisa las descargas del dispositivo.");
+  }catch(error){
+    console.error("My GYM export:",error);
+    toast("No se pudo exportar. Revisa los permisos del navegador.");
+  }
+};
+$("#import").onclick=()=>{
+  const picker=$("#file");
+  try{
+    if(typeof picker.showPicker==="function") picker.showPicker();
+    else picker.click();
+  }catch(error){
+    console.warn("File picker fallback:",error);
+    try{picker.click()}catch(secondError){console.error("My GYM import picker:",secondError);toast("No se pudo abrir el selector de archivos.")}
+  }
+};
+$("#file").onchange=async e=>{
+  const picker=e.currentTarget, file=picker.files?.[0];
+  if(!file)return;
+  try{
+    const parsed=JSON.parse(await file.text());
+    if(!parsed||!Array.isArray(parsed.routines)||!Array.isArray(parsed.history))throw new Error("Formato de copia no válido");
+    if(!confirm("La importación sustituirá los datos actuales de este dispositivo y actualizará Cloud Save si has iniciado sesión. ¿Continuar?"))return;
+    const defaults=fresh();
+    data={
+      ...defaults,...parsed,
+      routines:parsed.routines.map(r=>({...r,id:r.id||uid(),exercises:(r.exercises||[]).map(normalizeExercise)})),
+      history:parsed.history,
+      exercises:Array.isArray(parsed.exercises)&&parsed.exercises.length?parsed.exercises:defaults.exercises,
+      settings:{...defaults.settings,...(parsed.settings||{})}
+    };
+    if(!save())throw new Error("No se pudieron guardar los datos importados");
+    applySettings();
+    render();
+    toast("Copia importada correctamente.");
+  }catch(error){
+    console.error("My GYM import:",error);
+    toast(error instanceof SyntaxError?"El archivo no contiene un JSON válido.":"No se pudo importar esta copia.");
+  }finally{
+    picker.value="";
+  }
+};
 function applySettings(){let s=data.settings;document.body.dataset.theme=s.theme;document.body.dataset.accent=s.accent;$("#username").value=s.name||"";$("#units").value=s.units;$("#theme").value=s.theme;$("#accent").value=s.accent;$("#reminder-time").value=s.reminder||""}
 function saveSettings(){data.settings={...data.settings,name:$("#username").value.trim(),units:$("#units").value,theme:$("#theme").value,accent:$("#accent").value,reminder:$("#reminder-time").value};applySettings();if(!save())return;syncNativeReminder();render();toast("Ajustes guardados")}
 ["username","units","theme","accent","reminder-time"].forEach(id=>$("#"+id).onchange=saveSettings);
