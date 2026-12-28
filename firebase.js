@@ -23,6 +23,18 @@ let statusNode = null;
 
 const accountDoc = uid => doc(db, "users", uid, "appData", "main");
 
+function stableStringify(value) {
+  if (Array.isArray(value)) return `[${value.map(stableStringify).join(",")}]`;
+  if (value && typeof value === "object") {
+    return `{${Object.keys(value).sort().map(key => `${JSON.stringify(key)}:${stableStringify(value[key])}`).join(",")}}`;
+  }
+  return JSON.stringify(value);
+}
+
+function sameData(a, b) {
+  return stableStringify(a) === stableStringify(b);
+}
+
 function status(message, error = false) {
   if (statusNode) {
     statusNode.textContent = message;
@@ -117,13 +129,17 @@ export function initCloudAccount({ getData, applyData }) {
         const localHasData = (local?.routines?.length || 0) + (local?.history?.length || 0) > 0;
         const remoteHasData = (remote?.routines?.length || 0) + (remote?.history?.length || 0) > 0;
         if (localHasData && remoteHasData) {
-          const useRemote = confirm("Hay datos tanto en este dispositivo como en Cloud Save.\\n\\nAceptar: cargar la copia de la nube en este dispositivo.\\nCancelar: conservar los datos locales y subirlos a la nube.");
-          if (useRemote) {
-            applyRemoteData(remote);
-            status("Datos recuperados de Cloud Save.");
+          if (sameData(local, remote)) {
+            status("Cloud Save está actualizado.");
           } else {
-            await setDoc(accountDoc(user.uid), { schemaVersion: 1, updatedAt: serverTimestamp(), data: local });
-            status("Los datos locales se han guardado en Cloud Save.");
+            const useRemote = confirm("Hay datos diferentes en este dispositivo y en Cloud Save.\n\nAceptar: cargar la copia de la nube en este dispositivo.\nCancelar: conservar los datos locales y subirlos a la nube.");
+            if (useRemote) {
+              applyRemoteData(remote);
+              status("Datos recuperados de Cloud Save.");
+            } else {
+              await setDoc(accountDoc(user.uid), { schemaVersion: 1, updatedAt: serverTimestamp(), data: local });
+              status("Los datos locales se han guardado en Cloud Save.");
+            }
           }
         } else if (localHasData) {
           await setDoc(accountDoc(user.uid), { schemaVersion: 1, updatedAt: serverTimestamp(), data: local });
