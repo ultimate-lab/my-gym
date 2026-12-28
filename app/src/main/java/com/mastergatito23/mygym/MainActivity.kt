@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.webkit.JavascriptInterface
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -17,15 +18,20 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 
 class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private lateinit var errorView: TextView
+    private var fileChooserCallback: ValueCallback<Array<Uri>>? = null
+    private var pendingBackupContent: String? = null
 
     companion object {
         private const val APP_HOST = "enzogp-mygym.vercel.app"
         private const val REQUEST_POST_NOTIFICATIONS = 4102
+        private const val REQUEST_IMPORT_JSON = 4103
+        private const val REQUEST_EXPORT_JSON = 4104
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -60,7 +66,33 @@ class MainActivity : AppCompatActivity() {
         webView.settings.allowContentAccess = false
         webView.settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
         webView.addJavascriptInterface(AndroidBridge(), "MyGymNative")
-        webView.webChromeClient = WebChromeClient()
+        webView.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(
+                webView: WebView?,
+                filePathCallback: ValueCallback<Array<Uri>>?,
+                fileChooserParams: FileChooserParams?
+            ): Boolean {
+                this@MainActivity.fileChooserCallback?.onReceiveValue(null)
+                this@MainActivity.fileChooserCallback = filePathCallback
+
+                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "application/json"
+                    putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/json", "text/json", "application/octet-stream"))
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+
+                return try {
+                    startActivityForResult(intent, REQUEST_IMPORT_JSON)
+                    true
+                } catch (error: Exception) {
+                    this@MainActivity.fileChooserCallback?.onReceiveValue(null)
+                    this@MainActivity.fileChooserCallback = null
+                    Toast.makeText(this@MainActivity, "No se pudo abrir el selector de archivos.", Toast.LENGTH_SHORT).show()
+                    false
+                }
+            }
+        }
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                 val uri = request?.url ?: return true
@@ -125,6 +157,56 @@ class MainActivity : AppCompatActivity() {
         fun cancelDailyReminder() {
             MyGymNotifications.cancelDaily(this@MainActivity)
         }
+
+        @JavascriptInterface
+        fun saveBackup(fileName: String, content: String) {
+            if (content.isBlank()) return
+            runOnUiThread {
+                pendingBackupContent = content
+                val safeName = fileName.substringAfterLast('/').substringAfterLast('\\').ifBlank { "my-gym-backup.json" }
+                val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "application/json"
+                    putExtra(Intent.EXTRA_TITLE, safeName)
+                    addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                }
+                try {
+                    startActivityForResult(intent, REQUEST_EXPORT_JSON)
+                } catch (error: Exception) {
+                    pendingBackupContent = null
+                    Toast.makeText(this@MainActivity, "No se pudo abrir el guardado de archivos.", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    @Deprecated("Use Activity Result APIs")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+
+        if (requestCode == REQUEST_IMPORT_JSON) {
+            val callback = fileChooserCallback
+            fileChooserCallback = null
+            val result = if (resultCode == RESULT_OK) data?.data?.let { arrayOf(it) } else null
+            callback?.onReceiveValue(result)
+            return
+        }
+
+        if (requestCode == REQUEST_EXPORT_JSON) {
+            val content = pendingBackupContent
+            pendingBackupContent = null
+            val uri = if (resultCode == RESULT_OK) data?.data else null
+            if (uri == null || content == null) return
+
+            try {
+                contentResolver.openOutputStream(uri, "wt")?.use { output ->
+                    output.write(content.toByteArray(Charsets.UTF_8))
+                } ?: throw IllegalStateException("No se pudo abrir el archivo de destino")
+                Toast.makeText(this, "Copia de My GYM guardada correctamente.", Toast.LENGTH_LONG).show()
+            } catch (error: Exception) {
+                Toast.makeText(this, "No se pudo guardar la copia JSON.", Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     private fun notifyWebPermissionResult(granted: Boolean) {
@@ -157,6 +239,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        fileChooserCallback?.onReceiveValue(null)
+        fileChooserCallback = null
         if (this::webView.isInitialized) webView.destroy()
         super.onDestroy()
     }
