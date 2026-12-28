@@ -1,3 +1,4 @@
+import { initCloudAccount, cloudSave } from "./firebase.js";
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const KEY="mygym_21_complete_v1",OLD=["mygym_pre21","mygym_21"];
 const LIB=[["Flexiones","Pecho","Peso corporal"],["Press de banca","Pecho","Barra/máquina"],["Remo","Espalda","Mancuerna/máquina"],["Jalón al pecho","Espalda","Polea"],["Sentadilla","Piernas","Peso corporal/barra"],["Zancadas","Piernas","Peso corporal"],["Curl de bíceps","Brazos","Mancuernas"],["Extensión de tríceps","Brazos","Polea"],["Press militar","Hombros","Mancuernas"],["Elevaciones laterales","Hombros","Mancuernas"],["Plancha","Core","Peso corporal"],["Crunch","Core","Peso corporal"],["Bicicleta estática","Cardio","Máquina"],["Cinta","Cardio","Máquina"]];
@@ -6,7 +7,7 @@ const fresh=()=>({routines:[],history:[],exercises:LIB.map(x=>({id:uid(),name:x[
 function normalizeExercise(x){if(typeof x==="string")return {id:uid(),name:x,reps:10,weight:0};return {id:x.id||uid(),name:x.name||"Ejercicio",reps:+x.reps||10,weight:+x.weight||0};}
 function load(){try{let raw=localStorage.getItem(KEY);if(!raw)for(const k of OLD){raw=localStorage.getItem(k);if(raw)break}if(!raw)return fresh();const x=JSON.parse(raw),d=fresh();return {...d,...x,routines:(x.routines||[]).map(r=>({...r,id:r.id||uid(),rounds:Math.max(1,+r.rounds||3),roundRest:r.roundRest==null?90:Math.max(0,+r.roundRest||0),exercises:(r.exercises||[]).map(normalizeExercise),notes:r.notes||""})),history:Array.isArray(x.history)?x.history:[],exercises:Array.isArray(x.exercises)&&x.exercises.length?x.exercises:d.exercises,settings:{...d.settings,...x.settings}}}catch(e){console.error(e);return fresh()}}
 let data=load(),work=null,timer=null,endAt=0,toastTimer,reminderCheck=null,lastReminder="";
-function save(){try{localStorage.setItem(KEY,JSON.stringify(data));return true}catch(e){toast("No se pudieron guardar los datos");return false}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data));cloudSave(data);return true}catch(e){toast("No se pudieron guardar los datos");return false}}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function toast(s){const n=$("#toast");n.textContent=s;n.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>n.classList.remove("show"),2600)}
 function nav(id){$$(".view").forEach(v=>v.classList.toggle("active",v.id===id));$$("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===id));render();window.scrollTo(0,0)}
@@ -63,3 +64,22 @@ function saveSettings(){data.settings={...data.settings,name:$("#username").valu
 ["username","units","theme","accent","reminder-time"].forEach(id=>$("#"+id).onchange=saveSettings);
 applySettings();render();syncNativeReminder();reminderCheck=setInterval(checkReminder,15000);
 if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js",{updateViaCache:"none"}).then(r=>r.update()).catch(console.warn));
+// GymID + Firestore Cloud Save. La app continúa funcionando offline con localStorage.
+initCloudAccount({
+  getData: () => data,
+  applyData: remote => {
+    if (!remote || typeof remote !== "object") return;
+    const defaults = fresh();
+    data = {
+      ...defaults,
+      ...remote,
+      routines: (remote.routines || []).map(r => ({ ...r, id: r.id || uid(), rounds: Math.max(1, +r.rounds || 3), roundRest: r.roundRest == null ? 90 : Math.max(0, +r.roundRest || 0), exercises: (r.exercises || []).map(normalizeExercise), notes: r.notes || "" })),
+      history: Array.isArray(remote.history) ? remote.history : [],
+      exercises: Array.isArray(remote.exercises) && remote.exercises.length ? remote.exercises : defaults.exercises,
+      settings: { ...defaults.settings, ...(remote.settings || {}) }
+    };
+    localStorage.setItem(KEY, JSON.stringify(data));
+    applySettings();
+    render();
+  }
+});
