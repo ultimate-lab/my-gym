@@ -116,7 +116,16 @@ export function initCloudAccount({ getData, applyData }) {
         const local = getLocalData();
         const localHasData = (local?.routines?.length || 0) + (local?.history?.length || 0) > 0;
         const remoteHasData = (remote?.routines?.length || 0) + (remote?.history?.length || 0) > 0;
-        if (!remoteHasData && localHasData) {
+        if (localHasData && remoteHasData) {
+          const useRemote = confirm("Hay datos tanto en este dispositivo como en Cloud Save.\\n\\nAceptar: cargar la copia de la nube en este dispositivo.\\nCancelar: conservar los datos locales y subirlos a la nube.");
+          if (useRemote) {
+            applyRemoteData(remote);
+            status("Datos recuperados de Cloud Save.");
+          } else {
+            await setDoc(accountDoc(user.uid), { schemaVersion: 1, updatedAt: serverTimestamp(), data: local });
+            status("Los datos locales se han guardado en Cloud Save.");
+          }
+        } else if (localHasData) {
           await setDoc(accountDoc(user.uid), { schemaVersion: 1, updatedAt: serverTimestamp(), data: local });
           status("Tus datos locales se han subido a Cloud Save.");
         } else {
