@@ -1,4 +1,4 @@
-import { initCloudAccount, cloudSave } from "./firebase.js";
+import { initCloudAccount, cloudSave, cloudSaveNow } from "./firebase.js";
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const KEY="mygym_21_complete_v1",OLD=["mygym_pre21","mygym_21"];
 const LIB=[["Flexiones","Pecho","Peso corporal"],["Press de banca","Pecho","Barra/máquina"],["Remo","Espalda","Mancuerna/máquina"],["Jalón al pecho","Espalda","Polea"],["Sentadilla","Piernas","Peso corporal/barra"],["Zancadas","Piernas","Peso corporal"],["Curl de bíceps","Brazos","Mancuernas"],["Extensión de tríceps","Brazos","Polea"],["Press militar","Hombros","Mancuernas"],["Elevaciones laterales","Hombros","Mancuernas"],["Plancha","Core","Peso corporal"],["Crunch","Core","Peso corporal"],["Bicicleta estática","Cardio","Máquina"],["Cinta","Cardio","Máquina"]];
@@ -10,7 +10,10 @@ let data=load(),work=null,timer=null,endAt=0,toastTimer,reminderCheck=null,lastR
 function save(){try{localStorage.setItem(KEY,JSON.stringify(data));cloudSave(data);return true}catch(e){toast("No se pudieron guardar los datos");return false}}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function toast(s){const n=$("#toast");n.textContent=s;n.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>n.classList.remove("show"),2600)}
-function nav(id){$$(".view").forEach(v=>v.classList.toggle("active",v.id===id));$$("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===id));render();window.scrollTo(0,0)}
+function showSettingsHome(){$(".settings-panel").forEach(p=>p.hidden=true);$("#settings-home").hidden=false}
+function openSettingsPanel(name){$("#settings-home").hidden=true;$(".settings-panel").forEach(p=>p.hidden=p.id!=="settings-panel-"+name);window.scrollTo(0,0)}
+$("#settings").addEventListener("click",e=>{const open=e.target.closest("[data-settings-open]"),back=e.target.closest("[data-settings-home]");if(open)openSettingsPanel(open.dataset.settingsOpen);if(back)showSettingsHome()});
+function nav(id){$(".view").forEach(v=>v.classList.toggle("active",v.id===id));$("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===id));if(id==="settings")showSettingsHome();render();window.scrollTo(0,0)}
 $$("[data-tab]").forEach(b=>b.onclick=()=>nav(b.dataset.tab));
 $("#dialog-form").onsubmit=e=>e.preventDefault();
 function modal(s){$("#dialog-content").innerHTML=s;if(!$("#dialog").open)$("#dialog").showModal()}
@@ -52,10 +55,24 @@ function startRoundRest(){let seconds=work.routine.roundRest||0;if(seconds<=0){w
 function finishWorkout(){let w=work;if(!w)return;data.history.push({id:uid(),name:w.routine.name,date:new Date().toISOString(),duration:Math.floor((Date.now()-w.started)/1000),exerciseCount:w.logs.length,logs:w.logs});if(!save()){data.history.pop();return}work=null;close();render();toast("¡Entrenamiento guardado! 💪")}
 async function sendLocalNotification(title,body){try{if(window.MyGymNative)return !!window.MyGymNative.showTestNotification(title,body);if(!("Notification"in window)||Notification.permission!=="granted")return false;if("serviceWorker"in navigator){let reg=await navigator.serviceWorker.ready;await reg.showNotification(title,{body,icon:"./logo.png",tag:"mygym-reminder"});}else new Notification(title,{body});return true}catch(e){console.warn("Notification error",e);return false}}
 function syncNativeReminder(){if(!window.MyGymNative)return;const t=data.settings.reminder;if(!t){window.MyGymNative.cancelDailyReminder();return}const [hour,minute]=t.split(":").map(Number);if(Number.isInteger(hour)&&Number.isInteger(minute))window.MyGymNative.scheduleDailyReminder(hour,minute)}
-async function activateNotifications(){const status=$("#notify-status");if(window.MyGymNative){try{const granted=await new Promise(resolve=>{window.onMyGymNotificationPermission=value=>{window.onMyGymNotificationPermission=null;resolve(!!value)};window.MyGymNative.requestNotificationPermission();});if(!granted){status.textContent="Permiso de notificaciones no concedido. Actívalo en los ajustes de Android.";return toast("Permiso no concedido")}const ok=window.MyGymNative.showTestNotification();syncNativeReminder();status.textContent=ok?(data.settings.reminder?"Notificación Android enviada y recordatorio diario programado.":"Notificación Android enviada. Configura una hora para activar el recordatorio diario."):"No se pudo mostrar la notificación.";toast(ok?"¡Notificaciones Android activadas!":"No se pudo enviar");return}catch(e){console.warn(e);status.textContent="No se pudo activar el servicio nativo.";return toast("Error de notificaciones")}}
-if(!("Notification"in window)){status.textContent="Este navegador no admite notificaciones.";return toast("Notificaciones no disponibles")}
-try{let p=Notification.permission;if(p!=="granted")p=await Notification.requestPermission();if(p!=="granted"){status.textContent="Permiso bloqueado. Revisa los permisos del sitio.";return toast("Permiso no concedido")}const ok=await sendLocalNotification("My GYM","¡Notificaciones activadas!");status.textContent=ok?"Prueba enviada. En web, los recordatorios requieren que la página siga abierta.":"No se pudo mostrar la notificación.";toast(ok?"Notificación enviada":"No se pudo enviar")}catch(e){status.textContent="Error al activar las notificaciones.";toast("Error de notificaciones")}}
-$("#notify").onclick=activateNotifications;
+async function activateNotifications(){
+ const status=$("#notify-status");
+ if(window.MyGymNative){
+  try{const granted=await new Promise(resolve=>{window.onMyGymNotificationPermission=value=>{window.onMyGymNotificationPermission=null;resolve(!!value)};window.MyGymNative.requestNotificationPermission()});if(!granted){status.textContent="Permiso no concedido. Puedes activarlo desde los ajustes de Android.";return toast("Permiso no concedido")}syncNativeReminder();status.textContent=data.settings.reminder?"Permiso concedido y recordatorio diario activado.":"Permiso concedido. Configura una hora y pulsa Guardar hora.";toast("Notificaciones activadas");return}catch(e){console.warn(e);status.textContent="No se pudo activar el servicio de notificaciones.";return toast("Error de notificaciones")}
+ }
+ if(!("Notification"in window)){status.textContent="Este navegador no admite notificaciones.";return toast("Notificaciones no disponibles")}
+ try{let p=Notification.permission;if(p!=="granted")p=await Notification.requestPermission();if(p!=="granted"){status.textContent="Permiso no concedido. Revisa los permisos del navegador.";return toast("Permiso no concedido")}status.textContent=data.settings.reminder?"Permiso concedido. El recordatorio funciona mientras la página siga abierta.":"Permiso concedido. Configura una hora y pulsa Guardar hora.";toast("Notificaciones activadas")}catch(e){status.textContent="No se pudo activar el permiso.";toast("Error de notificaciones")}
+}
+async function sendTestNotification(){
+ const status=$("#notify-status");
+ if(window.MyGymNative){const ok=window.MyGymNative.showTestNotification();status.textContent=ok?"Notificación de prueba enviada.":"No se pudo enviar. Comprueba el permiso de Android.";toast(ok?"Prueba enviada":"No se pudo enviar");return}
+ if(!("Notification"in window)||Notification.permission!=="granted"){status.textContent="Activa primero el permiso de notificaciones.";return toast("Activa las notificaciones primero")}
+ const ok=await sendLocalNotification("My GYM","¡Las notificaciones funcionan correctamente!");status.textContent=ok?"Notificación de prueba enviada.":"No se pudo mostrar la notificación.";toast(ok?"Prueba enviada":"No se pudo enviar")
+}
+$("#notifications-enable").onclick=activateNotifications;
+$("#notifications-test").onclick=sendTestNotification;
+$("#notifications-save-time").onclick=()=>{const t=$("#reminder-time").value;data.settings.reminder=t;if(!save())return;syncNativeReminder();$("#notify-status").textContent=t?"Hora guardada. Si aún no has concedido el permiso, pulsa Activar notificaciones.":"No has seleccionado una hora.";toast(t?"Recordatorio guardado":"Hora eliminada")};
+$("#notifications-disable").onclick=()=>{data.settings.reminder="";$("#reminder-time").value="";if(!save())return;syncNativeReminder();$("#notify-status").textContent="Recordatorio diario desactivado. El permiso del sistema no se revoca desde la app.";toast("Recordatorio desactivado")};
 function checkReminder(){let t=data.settings.reminder;if(window.MyGymNative||!t||!("Notification"in window)||Notification.permission!=="granted")return;let now=new Date(),hh=String(now.getHours()).padStart(2,"0"),mm=String(now.getMinutes()).padStart(2,"0"),key=now.toLocaleDateString("sv-SE")+" "+t;if(hh+":"+mm===t&&lastReminder!==key){lastReminder=key;sendLocalNotification("My GYM","¡Toca tu recordatorio de entrenamiento!")}}
 $("#export").onclick=()=>{
   try{
@@ -120,7 +137,10 @@ $("#file").onchange=async e=>{
 };
 function applySettings(){let s=data.settings;document.body.dataset.theme=s.theme;document.body.dataset.accent=s.accent;$("#username").value=s.name||"";$("#units").value=s.units;$("#theme").value=s.theme;$("#accent").value=s.accent;$("#reminder-time").value=s.reminder||""}
 function saveSettings(){data.settings={...data.settings,name:$("#username").value.trim(),units:$("#units").value,theme:$("#theme").value,accent:$("#accent").value,reminder:$("#reminder-time").value};applySettings();if(!save())return;syncNativeReminder();render();toast("Ajustes guardados")}
-["username","units","theme","accent","reminder-time"].forEach(id=>$("#"+id).onchange=saveSettings);
+["username","units","theme","accent"].forEach(id=>$("#"+id).onchange=saveSettings);
+$("#reminder-time").onchange=()=>{data.settings.reminder=$("#reminder-time").value;if(!save())return;syncNativeReminder();$("#notify-status").textContent=data.settings.reminder?"Hora guardada. Comprueba que las notificaciones estén activadas.":"Recordatorio diario desactivado."};
+$("#cloud-sync-now").onclick=async()=>{const b=$("#cloud-sync-now");b.disabled=true;b.textContent="Sincronizando…";const ok=await cloudSaveNow(data);b.disabled=false;b.textContent="↻ Sincronizar ahora";toast(ok?"Cloud Save actualizado.":"No se pudo sincronizar. Revisa tu GymID y conexión.")};
+const lastCloudSync=localStorage.getItem("mygym_cloud_last_sync");if(lastCloudSync)$("#cloud-last-sync").textContent="Última sincronización: "+new Date(lastCloudSync).toLocaleString();
 applySettings();render();syncNativeReminder();reminderCheck=setInterval(checkReminder,15000);
 if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js",{updateViaCache:"none"}).then(r=>r.update()).catch(console.warn));
 // GymID + Firestore Cloud Save. La app continúa funcionando offline con localStorage.
