@@ -1,4 +1,4 @@
-name: Build My GYM Release APK
+name: Build My GYM 2.5.2 Release APK
 
 on:
   workflow_dispatch:
