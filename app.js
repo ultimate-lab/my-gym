@@ -14,12 +14,12 @@ function showMoreHome(){$$(".more-panel").forEach(p=>p.hidden=true);$("#more-hom
 function openMorePanel(name){$("#more-home").hidden=true;$$(".more-panel").forEach(p=>p.hidden=p.id!==name);if(name==="settings")showSettingsHome();window.scrollTo(0,0)}
 function showSettingsHome(){$$(".settings-panel").forEach(p=>p.hidden=true);$("#settings-home").hidden=false}
 
-function openSettingsPanel(name){$("#settings-home").hidden=true; $$$(".settings-panel").forEach(p=>p.hidden=p.id!=="settings-panel-"+name);window.scrollTo(0,0)}
+function openSettingsPanel(name){$("#settings-home").hidden=true; $(".settings-panel").forEach(p=>p.hidden=p.id!=="settings-panel-"+name);window.scrollTo(0,0)}
 $("#settings").addEventListener("click",e=>{const open=e.target.closest("[data-settings-open]"),back=e.target.closest("[data-settings-home]"),root=e.target.closest("[data-more-root]");if(open)openSettingsPanel(open.dataset.settingsOpen);if(back)showSettingsHome();if(root)showMoreHome()});
 $("#more").addEventListener("click",e=>{const open=e.target.closest("[data-more-open]"),root=e.target.closest("[data-more-root]");if(open)openMorePanel(open.dataset.moreOpen);if(root)showMoreHome()});
 $("#home").addEventListener("click",e=>{const start=e.target.closest("[data-home-start]"),go=e.target.closest("[data-home-routines]");if(start)startWorkout(start.dataset.homeStart);if(go)nav("routines")});
 function nav(id){$$(".view").forEach(v=>v.classList.toggle("active",v.id===id));$$("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===id));if(id==="more")showMoreHome();render();window.scrollTo(0,0)}
-$$$("[data-tab]").forEach(b=>b.onclick=()=>nav(b.dataset.tab));
+$("[data-tab]").forEach(b=>b.onclick=()=>nav(b.dataset.tab));
 $("#dialog-form").onsubmit=e=>e.preventDefault();
 function modal(s){$("#dialog-content").innerHTML=s;if(!$("#dialog").open)$("#dialog").showModal()}
 function close(){stopTimer();$("#dialog").close()}
