@@ -32,3 +32,20 @@ nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:space-ar
 #cloud-last-sync{padding-top:8px;border-top:1px solid var(--line)}
 #file{margin:10px 0 2px}
 @media(max-width:360px){.settings-action-grid{grid-template-columns:1fr}}
+
+/* My GYM 2.5.1 — navigation and information architecture */
+.more-panel[hidden],#more-home[hidden]{display:none!important}
+.more-panel{margin-top:8px}
+.more-panel>h2{font-size:27px;margin:0 0 18px}
+.home-feature{padding:18px}
+.home-feature h3{font-size:19px;margin:4px 0}
+.home-feature .eyebrow{margin-bottom:8px}
+.weekly-chart{display:flex;align-items:stretch;justify-content:space-between;gap:8px;min-height:145px;padding:14px 2px 0}
+.chart-day{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:8px}
+.chart-bar-wrap{height:112px;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px}
+.chart-count{font-size:10px;color:var(--muted);font-weight:800}
+.chart-bar{width:min(24px,70%);min-height:5px;background:var(--a);border-radius:7px 7px 3px 3px}
+.chart-label{font-size:10px;color:var(--muted);text-transform:capitalize}
+.status-pill{display:inline-flex;padding:6px 10px;border-radius:20px;background:var(--surface2);color:var(--muted);font-size:10px;font-weight:800}
+.about-brand{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.about-mark{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:var(--a);color:var(--ink);font-size:25px;font-weight:900}
