@@ -19,7 +19,7 @@ $("#settings").addEventListener("click",e=>{const open=e.target.closest("[data-s
 $("#more").addEventListener("click",e=>{const open=e.target.closest("[data-more-open]"),root=e.target.closest("[data-more-root]");if(open)openMorePanel(open.dataset.moreOpen);if(root)showMoreHome()});
 $("#home").addEventListener("click",e=>{const start=e.target.closest("[data-home-start]"),go=e.target.closest("[data-home-routines]");if(start)startWorkout(start.dataset.homeStart);if(go)nav("routines")});
 function nav(id){$$(".view").forEach(v=>v.classList.toggle("active",v.id===id));$$("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===id));if(id==="more")showMoreHome();render();window.scrollTo(0,0)}
-$("[data-tab]").forEach(b=>b.onclick=()=>nav(b.dataset.tab));
+$$("[data-tab]").forEach(b=>b.onclick=()=>nav(b.dataset.tab));
 $("#dialog-form").onsubmit=e=>e.preventDefault();
 function modal(s){$("#dialog-content").innerHTML=s;if(!$("#dialog").open)$("#dialog").showModal()}
 function close(){stopTimer();$("#dialog").close()}
