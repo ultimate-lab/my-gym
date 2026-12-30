@@ -98,7 +98,7 @@ $("#notifications-disable").onclick=()=>{data.settings.reminder="";$("#reminder-
 function checkReminder(){let t=data.settings.reminder;if(window.MyGymNative||!t||!("Notification"in window)||Notification.permission!=="granted")return;let now=new Date(),hh=String(now.getHours()).padStart(2,"0"),mm=String(now.getMinutes()).padStart(2,"0"),key=now.toLocaleDateString("sv-SE")+" "+t;if(hh+":"+mm===t&&lastReminder!==key){lastReminder=key;sendLocalNotification("My GYM","¡Toca tu recordatorio de entrenamiento!")}}
 $("#export").onclick=()=>{
   try{
-    const backup={...data,appVersion:"2.3",exportedAt:new Date().toISOString()};
+    const backup={...data,appVersion:"2.5.1",exportedAt:new Date().toISOString()};
     const json=JSON.stringify(backup,null,2);
     if(window.MyGymNative&&typeof window.MyGymNative.saveBackup==="function"){
       window.MyGymNative.saveBackup("my-gym-backup.json",json);
