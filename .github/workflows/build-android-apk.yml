@@ -52,7 +52,7 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: gradle --no-daemon assembleRelease
 
-      - name: Upload signed Release APK
+      - name: Upload signed My GYM 2.5.1 Release APK
         uses: actions/upload-artifact@v4
         with:
           name: my-gym-2.5.1-release
