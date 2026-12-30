@@ -52,10 +52,10 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: gradle --no-daemon assembleRelease
 
-      - name: Upload signed My GYM 2.5.1 Release APK
+      - name: Upload signed My GYM 2.5.2 Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: my-gym-2.5.1-release
+          name: my-gym-2.5.2-release
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
