@@ -74,7 +74,14 @@ export async function cloudSaveNow(data = getLocalData()) {
   clearTimeout(saveTimer);
   saveTimer = null;
   try {
-    await setDoc(accountDoc(currentUser.uid), { schemaVersion: 1, updatedAt: serverTimestamp(), data });
+    const ref = accountDoc(currentUser.uid);
+    const snapshot = await getDoc(ref);
+    const remote = snapshot.exists() ? snapshot.data()?.data : null;
+    if (remote && !sameData(remote, data)) {
+      const confirmed = confirm("Los datos de este dispositivo son diferentes de Cloud Save.\n\nAceptar: subir los datos de este dispositivo y reemplazar la copia de la nube.\nCancelar: no modificar ninguna copia.");
+      if (!confirmed) { status("Sincronización cancelada. No se modificó Cloud Save."); return false; }
+    }
+    await setDoc(ref, { schemaVersion: 1, updatedAt: serverTimestamp(), data });
     status("Sincronizado con Cloud Save.");
     return true;
   } catch (error) {
