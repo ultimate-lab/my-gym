@@ -8,3 +8,27 @@ input,select,textarea{width:100%;min-height:44px;background:var(--bg);color:var(
 #dialog{width:min(94vw,480px);max-height:90dvh;overflow:auto;background:var(--surface);color:var(--txt);border:1px solid var(--line);border-radius:22px;padding:19px;box-shadow:0 20px 55px #0007}#dialog::backdrop{background:#020503c4;backdrop-filter:blur(4px)}#dialog-content h2{margin:0 0 16px}.exercise-config{border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0;background:var(--bg)}.config-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.config-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.config-grid label{min-width:0}.config-grid input{margin-bottom:4px}.workout-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:9px;letter-spacing:.12em;font-weight:900;color:var(--muted)}.workout-top button{padding:8px 11px;font-size:11px}.progress-track{height:6px;border-radius:10px;background:var(--surface2);overflow:hidden;margin:17px 0 24px}.progress-track div{height:100%;background:var(--a);border-radius:10px}.workout-title{font-size:29px;margin:8px 0 20px}.workout-targets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 0}.workout-targets div{background:var(--surface2);border-radius:14px;padding:14px 8px;text-align:center}.workout-targets span{display:block;font-size:9px;letter-spacing:.1em;color:var(--muted);font-weight:900}.workout-targets strong{display:block;font-size:25px;margin-top:8px}.workout-rest{padding:14px;border:1px solid var(--line);border-radius:14px;margin:15px 0}.workout-rest span{display:block;color:var(--muted);font-size:11px}.workout-rest b{display:block;margin:5px 0 10px}.workout-rest button{padding:9px 12px;font-size:11px}.workout-rest #clock{font-size:25px;color:var(--a);font-weight:900;margin-top:8px}.link{display:block;background:transparent;border:0;color:var(--muted);margin:7px auto}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0}.widget{padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}.widget span{display:block;font-size:10px;color:var(--muted);font-weight:800}.widget strong{display:block;font-size:27px;margin-top:9px}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:space-around;gap:2px;padding:8px 7px calc(8px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line);z-index:8}nav button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 2px;background:transparent;border:0;color:var(--muted);font-size:9px}nav button span{font-size:20px;line-height:1.1}nav button.active{color:var(--a);background:color-mix(in srgb,var(--a) 10%,transparent)}#toast{position:fixed;bottom:calc(78px + env(safe-area-inset-bottom));left:50%;transform:translate(-50%,10px);width:max-content;max-width:calc(100vw - 32px);background:var(--txt);color:var(--bg);padding:12px 17px;border-radius:13px;font-size:12px;font-weight:800;opacity:0;pointer-events:none;transition:.2s;z-index:12}#toast.show{opacity:1;transform:translate(-50%,0)}
 @media(min-width:560px){main{padding:35px 22px 45px}}@media print{header,nav,button,#toast{display:none!important}body{background:white;color:black;padding:0}main{max-width:none}.view{display:none!important}#history.view{display:block!important}article{break-inside:avoid}}\n#gymid-card .row{margin-top:8px}#gymid-card [hidden]{display:none!important}#gymid-card .link{width:100%}#gymid-status[data-error="true"]{color:#ff9c9c}
+/* Settings 2.4 */
+.settings-menu{display:grid;gap:11px;margin-top:22px}
+.settings-card{width:100%;display:flex;align-items:center;gap:13px;text-align:left;padding:15px;background:var(--surface);border:1px solid var(--line);border-radius:17px;min-height:82px}
+.settings-card-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:5px}
+.settings-card-copy b{font-size:14px;color:var(--txt);font-weight:900}
+.settings-card-copy small{font-size:11px;color:var(--muted);font-weight:500;line-height:1.35}
+.settings-arrow{font-size:25px;color:var(--muted);font-weight:500}
+.settings-icon{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border-radius:13px;font-size:21px;font-weight:900}
+.settings-icon.info{background:#e5efff;color:#3976ce}.settings-icon.notifications{background:#fff0d9;color:#c47b19}.settings-icon.data{background:#e4f4e8;color:#319457}.settings-icon.gymid{background:#efe8ff;color:#8052c4}.settings-icon.local{background:#e8eef5;color:#54718f}
+.settings-back{background:transparent;border:0;color:var(--a);padding:8px 0;margin:0 0 18px;font-weight:900}
+.settings-panel[hidden],.settings-menu[hidden]{display:none!important}
+.settings-panel h2{font-size:27px;margin:0 0 18px}
+.settings-section-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.settings-section-head h3{margin:0 0 4px}
+.settings-section-head p{margin:0}
+.settings-action-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.settings-action-grid button{min-width:0}
+#gymid-card .settings-action-grid{margin:10px 0}
+#gymid-card [hidden]{display:none!important}
+#gymid-card .danger{color:#ff9c9c}
+#cloud-status[data-error="true"],#gymid-status[data-error="true"]{color:#ff9c9c}
+#cloud-last-sync{padding-top:8px;border-top:1px solid var(--line)}
+#file{margin:10px 0 2px}
+@media(max-width:360px){.settings-action-grid{grid-template-columns:1fr}}
