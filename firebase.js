@@ -20,6 +20,7 @@ let saveTimer = null;
 let getLocalData = () => null;
 let applyRemoteData = () => {};
 let statusNode = null;
+let cloudStatusNode = null;
 
 const accountDoc = uid => doc(db, "users", uid, "appData", "main");
 
@@ -36,9 +37,16 @@ function sameData(a, b) {
 }
 
 function status(message, error = false) {
-  if (statusNode) {
-    statusNode.textContent = message;
-    statusNode.dataset.error = error ? "true" : "false";
+  for (const node of [statusNode, cloudStatusNode]) {
+    if (!node) continue;
+    node.textContent = message;
+    node.dataset.error = error ? "true" : "false";
+  }
+  if (!error && /sincroniz|Cloud Save está actualizado|recuperados de Cloud Save|guardado en Cloud Save|subido a Cloud Save|Copia inicial creada/i.test(message)) {
+    const stamp = new Date().toISOString();
+    try { localStorage.setItem("mygym_cloud_last_sync", stamp); } catch {}
+    const last = document.querySelector("#cloud-last-sync");
+    if (last) last.textContent = "Última sincronización: " + new Date(stamp).toLocaleString();
   }
 }
 
@@ -60,10 +68,27 @@ export function cloudSave(data = getLocalData()) {
   }, 900);
 }
 
+export async function cloudSaveNow(data = getLocalData()) {
+  if (!currentUser) { status("Inicia sesión con GymID para sincronizar.", true); return false; }
+  if (!data) { status("No hay datos locales disponibles para sincronizar.", true); return false; }
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  try {
+    await setDoc(accountDoc(currentUser.uid), { schemaVersion: 1, updatedAt: serverTimestamp(), data });
+    status("Sincronizado con Cloud Save.");
+    return true;
+  } catch (error) {
+    console.error("Cloud Save manual:", error);
+    status("No se pudo sincronizar. Tus datos siguen guardados en este dispositivo.", true);
+    return false;
+  }
+}
+
 export function initCloudAccount({ getData, applyData, resetLocalData }) {
   getLocalData = getData;
   applyRemoteData = applyData;
   statusNode = document.querySelector("#gymid-status");
+  cloudStatusNode = document.querySelector("#cloud-status");
 
   const email = document.querySelector("#gymid-email");
   const password = document.querySelector("#gymid-password");
