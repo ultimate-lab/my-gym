@@ -3,6 +3,7 @@ package com.mastergatito23.mygym
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.content.ComponentName
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.Uri
@@ -37,8 +38,7 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.rgb(16, 21, 16)
-        window.navigationBarColor = Color.rgb(16, 21, 16)
+        applySystemAppearance("dark", "lime")
         MyGymNotifications.createChannel(this)
 
         val root = FrameLayout(this)
@@ -48,7 +48,7 @@ class MainActivity : AppCompatActivity() {
             textSize = 17f
             gravity = android.view.Gravity.CENTER
             setTextColor(Color.WHITE)
-            setBackgroundColor(Color.rgb(16, 21, 16))
+            setBackgroundColor(Color.BLACK)
             visibility = View.GONE
             setOnClickListener { webView.reload(); visibility = View.GONE }
         }
@@ -119,7 +119,30 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun applySystemAppearance(theme: String, accent: String) {
+        val light = theme == "light"
+        val bg = if (light) Color.WHITE else Color.BLACK
+        window.statusBarColor = bg
+        window.navigationBarColor = bg
+        @Suppress("DEPRECATION")
+        val flags = if (light) View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR else 0
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = if (light && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) flags or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else flags
+        val variant = when (accent) { "blue" -> if (light) "C2" else "O2"; "orange" -> if (light) "C3" else "O3"; "pink" -> if (light) "C4" else "O4"; else -> if (light) "C1" else "O1" }
+        listOf("O1","O2","O3","O4","C1","C2","C3","C4").forEach { key ->
+            val component = ComponentName(this, "$packageName.Launcher$key")
+            val state = if (key == variant) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+            packageManager.setComponentEnabledSetting(component, state, PackageManager.DONT_KILL_APP)
+        }
+    }
+
     inner class AndroidBridge {
+        @JavascriptInterface
+        fun setAppearance(theme: String, accent: String) {
+            if (theme !in listOf("dark", "light") || accent !in listOf("lime", "blue", "orange", "pink")) return
+            runOnUiThread { applySystemAppearance(theme, accent) }
+        }
+
         @JavascriptInterface
         fun requestNotificationPermission() {
             runOnUiThread {
