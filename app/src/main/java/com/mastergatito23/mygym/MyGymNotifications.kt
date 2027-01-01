@@ -1,4 +1,4 @@
-package com.mastergatito23.mygym
+package com.ultimatelab.mygym
 
 import android.app.AlarmManager
 import android.app.Notification
