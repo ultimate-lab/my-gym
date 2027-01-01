@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace = "com.mastergatito23.mygym"
+    namespace = "com.ultimatelab.mygym"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.mastergatito23.mygym"
+        applicationId = "com.ultimatelab.mygym"
         minSdk = 24
         targetSdk = 35
         versionCode = 6
