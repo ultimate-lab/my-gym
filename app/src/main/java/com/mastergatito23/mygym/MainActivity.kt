@@ -1,4 +1,4 @@
-package com.mastergatito23.mygym
+package com.ultimatelab.mygym
 
 import android.Manifest
 import android.annotation.SuppressLint
