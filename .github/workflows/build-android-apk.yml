@@ -1,4 +1,4 @@
-name: Build My GYM 2.5.2 Release APK
+name: Build My GYM 2.5.2 Release APK + AAB
 
 on:
   workflow_dispatch:
@@ -45,17 +45,25 @@ jobs:
           test -s "$KEYSTORE_PATH"
           echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
 
-      - name: Build signed Release APK
+      - name: Build signed Release APK and AAB
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: gradle --no-daemon assembleRelease
+        run: gradle --no-daemon assembleRelease bundleRelease
 
       - name: Upload signed My GYM 2.5.2 Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: my-gym-2.5.2-release
+          name: my-gym-2.5.2-release-apk
           path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload signed My GYM 2.5.2 Release AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: my-gym-2.5.2-release-aab
+          path: app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 30
